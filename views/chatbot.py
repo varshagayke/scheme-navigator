@@ -53,13 +53,9 @@ def offline_answer(rows):
 def handle_question(question, speak_auto):
     st.session_state.messages.append({"role": "user", "content": question})
 
-    # 1) Make an English search query from the user's words
+    # 1) Make an English search query using the FAST offline dictionary in rag.py
+    # (We removed the slow Gemini translation step here)
     english_query = add_english_keywords(question)
-    if client:
-        try:
-            english_query = llm.to_english_query(client, question) + " " + english_query
-        except Exception:
-            pass
 
     # 2) RETRIEVE the best matching schemes
     rows = retriever.search(english_query, k=5)
@@ -69,6 +65,7 @@ def handle_question(question, speak_auto):
         reply = t["not_found"]
     elif client:
         try:
+            # Only ONE Gemini API call happens here now, making it much faster
             reply = llm.answer(client, question, build_context(rows), code)
         except Exception:
             st.warning(t["error"])
